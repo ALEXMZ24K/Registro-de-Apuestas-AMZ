@@ -215,6 +215,19 @@ async function rutasPush(request, env, origin, ruta) {
     if (body.endpoint) await env.PUSH.delete("s:" + await sha256hex(body.endpoint));
     return json({ ok: true }, 200, origin);
   }
+  // Prueba de extremo a extremo: manda un aviso SOLO al celular que lo pide y dice qué respondió Apple/Google
+  if (ruta === "/probar") {
+    const ep = typeof body.endpoint === "string" ? body.endpoint : "";
+    if (!ep) return json({ ok: false, motivo: "sin-endpoint" }, 400, origin);
+    const k = "s:" + await sha256hex(ep), reg = await env.PUSH.get(k, "json");
+    if (!reg) return json({ ok: false, motivo: "no-registrado" }, 200, origin);
+    try {
+      const r = await enviarPush(await llavesVapid(env), reg.sub, { title: "🔔 Prueba de AlexPicks", body: "Si ves esto, tus avisos funcionan.", url: "./", tag: "prueba" });
+      if (r.status === 404 || r.status === 410) { await env.PUSH.delete(k); return json({ ok: false, motivo: "vencida", status: r.status }, 200, origin); }
+      const det = r.ok ? "" : (await r.text().catch(() => "")).slice(0, 120);
+      return json({ ok: r.ok, status: r.status, det }, 200, origin);
+    } catch (e) { return json({ ok: false, motivo: "error", det: String((e && e.message) || e).slice(0, 120) }, 200, origin); }
+  }
   if (ruta === "/notificar") {
     if (!(await emailAdmin(request))) return json({ error: "Solo los admins pueden notificar" }, 403, origin);
     return json({ ok: true, ...(await avisarTodos(env, body, typeof body.desde === "string" ? body.desde : "")) }, 200, origin);
