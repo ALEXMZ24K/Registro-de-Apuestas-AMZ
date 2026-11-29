@@ -2306,7 +2306,7 @@ function App() {
       const conFoto = fotoNueva && fotoNueva.on ? fotoNueva : null;
       const subida = conFoto ? Promise.race([db.collection("boletos").doc(String(idNuevo)).set({pickId:idNuevo,img:conFoto.img,subidaEn:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>true), new Promise(ok=>setTimeout(()=>ok(false),8000))]).catch(()=>false) : Promise.resolve(false);
       subida.then(ok=>db.collection("apuestas").add({...nueva,id:idNuevo,...(ok?{fotoMini:conFoto.mini}:{})}));
-      // Picks de días pasados (registrar meses anteriores) NO avisan a la gente: solo le llega el aviso a quien los registra, a este celular
+      // Picks de días pasados (registrar meses anteriores) NO avisan a la gente: solo les llega el aviso a los admins
       const pasado = nueva.fecha < isoLocal(new Date());
       // Notificar a todos
       const momioStr = Number(nueva.cuota)>0?"+"+nueva.cuota:String(nueva.cuota);
@@ -2321,7 +2321,7 @@ function App() {
         // Para que el Worker ponga a cada quien cuánto apostar en PESOS con su bank (en lugar del %)
         {url:"./?pick="+idNuevo+"&v=nuevo", apuesta:{monto:nueva.monto, cuota:nueva.cuota, fecha:nueva.fecha}, bankAdmin:bankrolls, ...(extraSolo||{})});
       if(!pasado) mandarAviso();
-      else navigator.serviceWorker && navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(sub=>{ if(sub) mandarAviso({soloEndpoint:sub.endpoint}); }).catch(()=>{});
+      else mandarAviso({soloAdmins:true});
     }
     setModal(false);
   };
