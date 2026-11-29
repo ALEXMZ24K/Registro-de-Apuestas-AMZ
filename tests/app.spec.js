@@ -530,3 +530,21 @@ test.describe('Compartir el día', () => {
     expect(errores).toEqual([]);
   });
 });
+
+test.describe('Barra de avance', () => {
+  test('burbuja con lo que lleva, marca en la meta y colores', async ({ page }, info) => {
+    const errores = await abrir(page);
+    await page.evaluate(() => {
+      const caja = document.createElement('div'); caja.id = 't-barras'; caja.style.cssText = 'position:fixed;left:10px;top:10px;width:340px;padding:16px;background:#0e0e10;z-index:99999';
+      document.body.appendChild(caja);
+      const casos = [[[6, 10], false, false], [[10, 10], true, false], [[2, 3], false, true], [[0, 5], false, false]];
+      ReactDOM.createRoot(caja).render(React.createElement('div', null, casos.map((c, i) => React.createElement(BarraProg, { key: i, prog: c[0], listo: c[1], mal: c[2] }))));
+    });
+    const caja = page.locator('#t-barras');
+    await expect(caja).toContainText('6');
+    await expect(caja).toContainText('10');
+    await expect(caja).toContainText('0');
+    await caja.screenshot({ path: `capturas/${info.project.name}-barras.png` });
+    expect(errores).toEqual([]);
+  });
+});
