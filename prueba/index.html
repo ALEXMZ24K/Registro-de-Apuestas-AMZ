@@ -202,18 +202,23 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 // Notificación push propia de la app (vía el Worker de Cloudflare; solo admins pueden enviar)
 async function pushNotificar(tipo, title, body, tag, extra) {
   if(window.ES_PRUEBA) return; // en modo prueba nunca se avisa a la gente real
+  // Anota qué pasó con el aviso (se ve en Más → Notificaciones) para poder saber por qué no llegó
+  const anota = o => { try{ localStorage.setItem("ultimoAviso",JSON.stringify({t:Date.now(),tipo,titulo:title,...o})); }catch(e){} };
   try {
-    if(!auth.currentUser) return;
+    if(!auth.currentUser){ anota({err:"sin sesión de Google"}); return; }
     const idToken = await auth.currentUser.getIdToken();
     // En tandas: el Worker manda hasta 40 por llamada y dice desde dónde seguir
-    let desde = "", vueltas = 0;
+    let desde = "", vueltas = 0, env = 0, fal = 0, tot = 0;
     do {
       const r = await fetch(IA_URL+"/notificar",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
         body:JSON.stringify({tipo,title,body,tag,url:"./",...(extra||{}),desde})});
       const d = await r.json().catch(()=>({}));
+      if(!r.ok){ anota({err:"el servidor respondió "+r.status+(d.error?": "+d.error:"")}); return; }
+      env += d.enviados||0; fal += d.fallidos||0; tot = d.total||tot;
       desde = d && typeof d.siguiente==="string" ? d.siguiente : "";
     } while(desde && ++vueltas<100);
-  } catch(e) { console.log("Push error:", e); }
+    anota({ok:true,enviados:env,fallidos:fal,total:tot});
+  } catch(e) { console.log("Push error:", e); anota({err:String(e&&e.message||e).slice(0,120)}); }
 }
 // Suscribir / desuscribir este celular a las notificaciones push
 const b64uABytes = s => { s=s.replace(/-/g,"+").replace(/_/g,"/"); s+="=".repeat((4-s.length%4)%4); const r=atob(s); return Uint8Array.from(r,c=>c.charCodeAt(0)); };
@@ -3103,6 +3108,9 @@ function App() {
               ${pushOn
                 ? html`<button onClick=${desactivarPush} disabled=${pushEstado.cargando} style=${{...S.btnSecondary,width:"100%",minHeight:46}}>Desactivar en este celular</button>`
                 : html`<button onClick=${()=>activarPush()} disabled=${pushEstado.cargando} style=${{...S.btnPrimary,width:"100%",minHeight:50,fontSize:16,borderRadius:14}}>${pushEstado.cargando?"Activando…":"Activar notificaciones"}</button>`}
+              ${isAdmin && (()=>{ let u=null; try{ u=JSON.parse(localStorage.getItem("ultimoAviso")||"null"); }catch(e){} if(!u) return html`<div style=${{fontSize:12,marginTop:10,color:"var(--mu)",textAlign:"center"}}>Último aviso que mandaste desde este celular: ninguno todavía.</div>`;
+                const min=Math.max(0,Math.round((Date.now()-u.t)/60000)); const cuando=min<1?"hace un momento":min<60?"hace "+min+" min":"hace "+Math.round(min/60)+" h";
+                return html`<div style=${{fontSize:12,marginTop:10,lineHeight:1.4,color:u.err?"#ff5d7a":"var(--mu)",textAlign:"center"}}>Último aviso ${cuando} (${u.titulo}): ${u.err?"no salió — "+u.err:"enviados "+u.enviados+", fallidos "+u.fallidos+", celulares registrados "+u.total}</div>`; })()}
               ${pushEstado.msg && html`<div style=${{fontSize:13,marginTop:10,lineHeight:1.4,color:pushEstado.error?"#ff5d7a":"#dfe5ff",textAlign:"center"}}>${pushEstado.msg}</div>`}
             </div>`}
         <button onClick=${()=>setNotisGuia(false)} style=${{...S.btnPrimary,width:"100%",minHeight:46}}>Listo</button>
