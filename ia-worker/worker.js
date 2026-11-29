@@ -161,6 +161,8 @@ async function avisarTodos(env, body, desde = "", max = TANDA) {
   const v = await llavesVapid(env);
   let cursor, claves = [];
   do { const l = await env.PUSH.list({ prefix: "s:", cursor }); claves.push(...l.keys.map(k => k.name)); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  // Prueba de admin: manda solo al celular que lo pidió, pero por el mismo camino que un pick nuevo
+  if (typeof body.soloEndpoint === "string" && body.soloEndpoint) { const k = "s:" + await sha256hex(body.soloEndpoint); claves = claves.filter(x => x === k); }
   claves.sort();
   // Se sigue por NOMBRE de la suscripción (no por posición), así borrar las vencidas no hace que se salte a nadie
   const parte = claves.filter(k => !desde || k > desde).slice(0, max);
