@@ -245,6 +245,21 @@ async function pushActualizarYa(tipos, perfil) {
     if(r.ok) localStorage.setItem("pushPerfil3",JSON.stringify(perfil||{}));
   }catch(e){}
 }
+// Manda un aviso de prueba a este celular y explica en palabras qué pasó
+async function pushProbar() {
+  try{
+    if(!pushSoportado()) return {ok:false,msg:"Este navegador no soporta notificaciones."};
+    if(Notification.permission!=="granted") return {ok:false,msg:"El iPhone tiene bloqueados los avisos de esta app. Ve a Ajustes → Notificaciones → AlexPicks y actívalos."};
+    const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if(!sub) return {ok:false,msg:"Este celular no tiene la suscripción activa. Toca Desactivar y luego Activar notificaciones."};
+    const r = await fetch(IA_URL+"/probar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})});
+    const d = await r.json().catch(()=>({}));
+    if(d.ok) return {ok:true,msg:"Listo, mandé el aviso (código "+d.status+"). Debe llegarte en unos segundos. Si no ves nada, revisa Concentración / No molestar y Ajustes → Notificaciones → AlexPicks."};
+    if(d.motivo==="no-registrado") return {ok:false,msg:"El servidor no tiene registrado este celular. Toca Desactivar y luego Activar notificaciones."};
+    if(d.motivo==="vencida") return {ok:false,msg:"Apple dijo que esta suscripción ya venció ("+d.status+"). Toca Desactivar, luego Activar notificaciones."};
+    return {ok:false,msg:"No se pudo mandar"+(d.status?" (Apple respondió "+d.status+")":"")+(d.det?": "+d.det:"")+"."};
+  }catch(e){ return {ok:false,msg:"No pude hablar con el servidor. Revisa tu internet e intenta de nuevo."}; }
+}
 async function pushDesuscribir() {
   try{
     const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
@@ -3071,6 +3086,7 @@ function App() {
                   <span style=${{width:46,height:28,borderRadius:14,background:pushTipos[k]!==false?"var(--ac)":"var(--br2)",position:"relative",flexShrink:0,transition:"background .15s"}}><span style=${{position:"absolute",top:3,left:pushTipos[k]!==false?21:3,width:22,height:22,borderRadius:"50%",background:"#fff",transition:"left .15s"}}></span></span>
                 </button>`)}
               </div>
+              ${pushOn && html`<button id="t-probar-push" onClick=${async()=>{ setPushEstado({cargando:true,msg:"Mandando prueba…"}); const r=await pushProbar(); setPushEstado({cargando:false,msg:r.msg,error:!r.ok}); }} disabled=${pushEstado.cargando} style=${{...S.btnPrimary,width:"100%",minHeight:46,marginBottom:10}}>Mandar notificación de prueba</button>`}
               ${pushOn
                 ? html`<button onClick=${desactivarPush} disabled=${pushEstado.cargando} style=${{...S.btnSecondary,width:"100%",minHeight:46}}>Desactivar en este celular</button>`
                 : html`<button onClick=${()=>activarPush()} disabled=${pushEstado.cargando} style=${{...S.btnPrimary,width:"100%",minHeight:50,fontSize:16,borderRadius:14}}>${pushEstado.cargando?"Activando…":"Activar notificaciones"}</button>`}
