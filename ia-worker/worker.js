@@ -170,6 +170,7 @@ async function avisarTodos(env, body, desde = "", max = TANDA) {
   let enviados = 0, borrados = 0, fallidos = 0;
   await Promise.all(parte.map(async k => {
     const reg = await env.PUSH.get(k, "json"); if (!reg || reg.tipos?.[tipo] === false) return;
+    if (body.soloAdmins && !(reg.perfil && reg.perfil.admin)) return; // picks de días pasados: solo avisa a los admins
     try {
       const t = textoPara(reg);
       const r = await enviarPush(v, reg.sub, { title: t.title, body: t.body, url, tag });
