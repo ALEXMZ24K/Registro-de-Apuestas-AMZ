@@ -2306,20 +2306,22 @@ function App() {
       const conFoto = fotoNueva && fotoNueva.on ? fotoNueva : null;
       const subida = conFoto ? Promise.race([db.collection("boletos").doc(String(idNuevo)).set({pickId:idNuevo,img:conFoto.img,subidaEn:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>true), new Promise(ok=>setTimeout(()=>ok(false),8000))]).catch(()=>false) : Promise.resolve(false);
       subida.then(ok=>db.collection("apuestas").add({...nueva,id:idNuevo,...(ok?{fotoMini:conFoto.mini}:{})}));
-      // Picks de días pasados (registrar meses anteriores) NO avisan a nadie
-      if(nueva.fecha < isoLocal(new Date())) { setModal(false); return; }
+      // Picks de días pasados (registrar meses anteriores) NO avisan a la gente: solo les llega el aviso a los admins
+      const pasado = nueva.fecha < isoLocal(new Date());
       // Notificar a todos
       const momioStr = Number(nueva.cuota)>0?"+"+nueva.cuota:String(nueva.cuota);
       const esC = esCombo(nueva);
       const nP = (nueva.patas||[]).filter(p=>p.desc&&p.desc.trim()).length;
       // Textos cortos y limpios: un parlay lleva el momio en el título y sus picks sin etiquetas ni relleno
       const cortoN = cuerpoAviso(nueva), pesoN = " · "+nueva.monto+"% del bank";
-      pushNotificar("picks",
+      const mandarAviso = extraSolo => pushNotificar("picks",
         esCrearF ? "Nuevo pick · Crear apuesta · "+momioStr : esC ? (nueva.tipo==="Freebet"?"Nueva freebet":"Nuevo parlay")+" · "+momioStr : "Nuevo pick"+(nueva.deporte?" · "+nueva.deporte:""),
-        esC||esCrearF ? cortoN+pesoN : cortoN+(nueva.partido?" ("+nueva.partido+")":"")+" · Momio "+momioStr+pesoN,
+        (esC||esCrearF ? cortoN+pesoN : cortoN+(nueva.partido?" ("+nueva.partido+")":"")+" · Momio "+momioStr+pesoN)+(pasado?" · del "+nueva.fecha.slice(5).split("-").reverse().join("/"):""),
         "pick-"+idNuevo,
         // Para que el Worker ponga a cada quien cuánto apostar en PESOS con su bank (en lugar del %)
-        {url:"./?pick="+idNuevo+"&v=nuevo", apuesta:{monto:nueva.monto, cuota:nueva.cuota, fecha:nueva.fecha}, bankAdmin:bankrolls});
+        {url:"./?pick="+idNuevo+"&v=nuevo", apuesta:{monto:nueva.monto, cuota:nueva.cuota, fecha:nueva.fecha}, bankAdmin:bankrolls, ...(extraSolo||{})});
+      if(!pasado) mandarAviso();
+      else mandarAviso({soloAdmins:true});
     }
     setModal(false);
   };

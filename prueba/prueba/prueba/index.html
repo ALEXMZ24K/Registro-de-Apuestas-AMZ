@@ -246,7 +246,7 @@ async function pushActualizarYa(tipos, perfil) {
   }catch(e){}
 }
 // Manda un aviso de prueba a este celular y explica en palabras qué pasó
-async function pushProbar() {
+async function pushProbar(admin) {
   try{
     if(!pushSoportado()) return {ok:false,msg:"Este navegador no soporta notificaciones."};
     if(Notification.permission!=="granted") return {ok:false,msg:"El iPhone tiene bloqueados los avisos de esta app. Ve a Ajustes → Notificaciones → AlexPicks y actívalos."};
@@ -254,6 +254,19 @@ async function pushProbar() {
     if(!sub) return {ok:false,msg:"Este celular no tiene la suscripción activa. Toca Desactivar y luego Activar notificaciones."};
     const r = await fetch(IA_URL+"/probar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})});
     const d = await r.json().catch(()=>({}));
+    if(d.ok && admin){
+      // Segunda prueba: el mismo camino que un pick nuevo (sesión de Google → permiso de admin → aviso)
+      if(!auth.currentUser) return {ok:false,msg:"El aviso directo llegó, pero en la app no tienes la sesión de Google iniciada, por eso no salen los avisos de picks. Cierra sesión y vuelve a entrar con Google."};
+      try{
+        const idToken = await auth.currentUser.getIdToken(true);
+        const r2 = await fetch(IA_URL+"/notificar",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+          body:JSON.stringify({tipo:"picks",title:"Nuevo pick · Prueba",body:"Este aviso salió por el camino de los picks nuevos.",tag:"prueba2",url:"./",soloEndpoint:sub.endpoint,desde:""})});
+        const d2 = await r2.json().catch(()=>({}));
+        if(r2.status===403) return {ok:false,msg:"El aviso directo llegó, pero el servidor no te reconoce como admin (403"+(d2.error?": "+d2.error:"")+"). Por eso no salen los avisos de picks y resultados."};
+        if(!r2.ok) return {ok:false,msg:"El aviso directo llegó, pero el camino de los picks falló (código "+r2.status+(d2.error?": "+d2.error:"")+")."};
+        return {ok:true,msg:"Mandé dos avisos: uno directo y otro por el camino de los picks nuevos (enviados "+(d2.enviados||0)+", fallidos "+(d2.fallidos||0)+", borrados "+(d2.borrados||0)+"). Deben llegarte los dos."};
+      }catch(e){ return {ok:false,msg:"El aviso directo llegó, pero no pude usar el camino de los picks: "+(e&&e.message||e)}; }
+    }
     if(d.ok) return {ok:true,msg:"Listo, mandé el aviso (código "+d.status+"). Debe llegarte en unos segundos. Si no ves nada, revisa Concentración / No molestar y Ajustes → Notificaciones → AlexPicks."};
     if(d.motivo==="no-registrado") return {ok:false,msg:"El servidor no tiene registrado este celular. Toca Desactivar y luego Activar notificaciones."};
     if(d.motivo==="vencida") return {ok:false,msg:"Apple dijo que esta suscripción ya venció ("+d.status+"). Toca Desactivar, luego Activar notificaciones."};
@@ -3086,7 +3099,7 @@ function App() {
                   <span style=${{width:46,height:28,borderRadius:14,background:pushTipos[k]!==false?"var(--ac)":"var(--br2)",position:"relative",flexShrink:0,transition:"background .15s"}}><span style=${{position:"absolute",top:3,left:pushTipos[k]!==false?21:3,width:22,height:22,borderRadius:"50%",background:"#fff",transition:"left .15s"}}></span></span>
                 </button>`)}
               </div>
-              ${pushOn && html`<button id="t-probar-push" onClick=${async()=>{ setPushEstado({cargando:true,msg:"Mandando prueba…"}); const r=await pushProbar(); setPushEstado({cargando:false,msg:r.msg,error:!r.ok}); }} disabled=${pushEstado.cargando} style=${{...S.btnPrimary,width:"100%",minHeight:46,marginBottom:10}}>Mandar notificación de prueba</button>`}
+              ${pushOn && html`<button id="t-probar-push" onClick=${async()=>{ setPushEstado({cargando:true,msg:"Mandando prueba…"}); const r=await pushProbar(isAdmin); setPushEstado({cargando:false,msg:r.msg,error:!r.ok}); }} disabled=${pushEstado.cargando} style=${{...S.btnPrimary,width:"100%",minHeight:46,marginBottom:10}}>Mandar notificación de prueba</button>`}
               ${pushOn
                 ? html`<button onClick=${desactivarPush} disabled=${pushEstado.cargando} style=${{...S.btnSecondary,width:"100%",minHeight:46}}>Desactivar en este celular</button>`
                 : html`<button onClick=${()=>activarPush()} disabled=${pushEstado.cargando} style=${{...S.btnPrimary,width:"100%",minHeight:50,fontSize:16,borderRadius:14}}>${pushEstado.cargando?"Activando…":"Activar notificaciones"}</button>`}
