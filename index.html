@@ -735,7 +735,9 @@ function ARbase({a,q,onShare,onEdit,onDelete,onToggle,onPata,puedeMeter,metida=t
           <span>${pista?pista.txt+(admin&&(pista.stats||pista.ok===0)?" · califícalo tú":""):(admin?"Este lo calificas tú":"Esperando resultado")}</span>
         </div>`}
         ${legsVivo.length>0 && (()=>{ const items = legsVivo.map(({p,v})=>({desc:p.desc, res:p.res, ps:v&&v.st!=="pre"?pistaPick({descripcion:p.desc},p.evento,v):null}));
-          const rs = resumenCombo(items), v0 = legsVivo[0].v;
+          // Las selecciones sin partido ligado también cuentan en el resumen (si no, "Llevas 0 de 1" en un parlay de 2)
+          const sinPartido = patas.filter(p=>!(p.evento&&p.evento.id)).map(p=>({desc:p.desc, res:p.res, ps:null}));
+          const rs = resumenCombo([...items, ...sinPartido]), v0 = legsVivo[0].v;
           const resumen = rs && html`<div style=${{fontSize:12,fontWeight:rs.ok||rs.mal?800:600,color:rs.ok?"#2fe0a0":rs.mal?"#ff5d7a":"#e8ecff",marginTop:8,lineHeight:"17px"}}>${rs.txt}</div>`;
           if(crear) return html`<div>
             ${v0 && v0.st!=="pre" ? html`<${MarcadorVivo} ev=${legsVivo[0].p.evento} v=${v0}/>` : html`<div style=${{fontSize:12,color:"var(--mu)",marginTop:8}}>${nombrePartido(legsVivo[0].p.evento)} · ${v0?estadoTxt(v0):horaLocal(legsVivo[0].p.evento.t)}</div>`}
@@ -765,7 +767,12 @@ function ARbase({a,q,onShare,onEdit,onDelete,onToggle,onPata,puedeMeter,metida=t
             <div style=${{fontSize:11,color:"var(--mu)",marginTop:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>${nombrePartido(p.evento)}${p.evento.liga?" · "+p.evento.liga:""}</div>
             ${ps && html`<div style=${{fontSize:11,marginTop:3,color:ps.listo?"#2fe0a0":/^Perdiste/.test(ps.txt)?"#ff5d7a":"var(--mu)",fontWeight:ps.listo||/^Perdiste/.test(ps.txt)?700:400}}>${ps.txt}</div>`}
             ${ps && ps.prog && html`<${BarraProg} prog=${ps.prog} listo=${!!ps.listo} mal=${/^Perdiste/.test(ps.txt)}/>`}
-          </div>`; })}</div></div>`; })()}
+          </div>`; })}
+          ${sinPartido.map((x,i)=>html`<div key=${"sp"+i} style=${{borderTop:"1px solid var(--br)",padding:"7px 0",display:"flex",gap:8,alignItems:"baseline",fontSize:12}}>
+            <b style=${{width:14,flexShrink:0,color:x.res==="G"?"#2fe0a0":x.res==="P"?"#ff5d7a":"var(--mu3)"}}>${x.res==="G"?"✓":x.res==="P"?"✕":"•"}</b>
+            <span style=${{flex:1,minWidth:0,color:"#e8ecff",fontWeight:600}}>${x.desc}</span>
+            <span style=${{flexShrink:0,color:"var(--mu)"}}>${x.res==="G"?"Ganó":x.res==="P"?"Perdió":"Sin marcador en vivo"}</span>
+          </div>`)}</div></div>`; })()}
         ${comboFin && !admin && html`<div style=${{fontSize:12,color:"var(--mu)",marginTop:6}}>Esperando resultado</div>`}
         ${(terminado||comboFin) && admin && html`<div style=${{display:"flex",gap:8,marginTop:9}}>
           ${[["Ganada","✓ Ganada"],["Perdida","✕ Perdida"]].map(([r,t])=>html`<button key=${r} onClick=${e=>{e.stopPropagation();onToggle&&onToggle(r);}} style=${{flex:1,minHeight:40,borderRadius:10,border:"1px solid "+(pista&&((pista.ok>0&&r==="Ganada")||(pista.ok<0&&r==="Perdida"))?"color-mix(in srgb,var(--ac) 60%,transparent)":"var(--br)"),background:"transparent",color:"#dfe5ff",fontWeight:700,fontSize:13,fontFamily:"inherit",cursor:"pointer"}}>${t}</button>`)}
