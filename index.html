@@ -729,7 +729,7 @@ function ARbase({a,q,onShare,onEdit,onDelete,onToggle,onPata,puedeMeter,metida=t
         </div>
         ${enVivo && html`<${MarcadorVivo} ev=${ev} v=${vivo}/>`}
         ${enVivo && pista && html`<div style=${{fontSize:pista.listo?13:12,fontWeight:pista.listo||/^Perdiste/.test(pista.txt)?800:400,color:pista.listo?"#2fe0a0":/^Perdiste/.test(pista.txt)?"#ff5d7a":"var(--mu)",textAlign:"center",marginTop:7}}>${pista.txt}</div>`}
-        ${enVivo && pista && pista.prog && html`<div style=${{height:5,borderRadius:3,background:"var(--br2)",margin:"6px 18px 2px",overflow:"hidden"}}><div style=${{height:5,borderRadius:3,background:pista.listo?"#2fe0a0":"var(--mu2)",width:Math.min(100,pista.prog[0]/pista.prog[1]*100)+"%",transition:"width .4s, background .4s"}}></div></div>`}
+        ${enVivo && pista && pista.prog && html`<div style=${{padding:"0 14px"}}><${BarraProg} prog=${pista.prog} listo=${!!pista.listo} mal=${/^Perdiste/.test(pista.txt)}/></div>`}
         ${terminado && html`<div style=${{display:"flex",justifyContent:"space-between",gap:8,marginTop:8,paddingTop:8,borderTop:"1px solid var(--br)",fontSize:12,color:"var(--mu)"}}>
           <span style=${{display:"flex",alignItems:"center",gap:6}}><${Escudo} e=${lados(ev,vivo)[0]} s=${16}/><b style=${{color:"#fff"}}>${finTxt.replace("Final ","")}</b><${Escudo} e=${lados(ev,vivo)[1]} s=${16}/> Final</span>
           <span>${pista?pista.txt+(admin&&(pista.stats||pista.ok===0)?" · califícalo tú":""):(admin?"Este lo calificas tú":"Esperando resultado")}</span>
