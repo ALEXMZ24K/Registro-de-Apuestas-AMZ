@@ -715,17 +715,16 @@ function ARbase({a,q,onShare,onEdit,onDelete,onToggle,onPata,puedeMeter,metida=t
   const subLinea = enVivo ? (ev.liga||subtitulo) : (subtitulo + (finTxt && !terminado ? " · "+finTxt : ""));
   return html`<div style=${{...S.apCard,transition:"opacity .2s"}}>
     <div className="presionable" style=${{display:"flex",cursor:"pointer",opacity:metida?1:.45}} onClick=${()=>setOpen(o=>!o)}>
-      <div style=${{width:5,background:cr,flexShrink:0}}></div>
+      <div style=${{width:3,background:cr,flexShrink:0,opacity:a.resultado==="Ganada"?.55:1}}></div>
       <div style=${{flex:1,minWidth:0,padding:"11px 13px 11px 13px"}}>
         <div style=${{display:"flex",justifyContent:"space-between",gap:10,alignItems:"flex-start"}}>
-          <div style=${{fontSize:16,fontWeight:700,lineHeight:"21px",color:"#fff",overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",wordBreak:"break-word"}}><${IcoT} k=${tituloIco} c="var(--mu2)" s=${17} w=${1.6}/>${marcar(titulo,q)}</div>
+          <div style=${{fontSize:16,fontWeight:700,lineHeight:"21px",color:"#fff",overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",wordBreak:"break-word"}}>${marcar(titulo,q)}</div>
           ${pend
-            ? html`<div style=${{textAlign:"right",whiteSpace:"nowrap",lineHeight:"17px"}}><div style=${{fontSize:10,color:"var(--mu)",fontWeight:700}}>GANA</div><div style=${{color:"#bff5dc",fontWeight:800,fontSize:16}}>${OCULTAR?fmtPct(Number(a.monto||0)*(dec-1)):"+"+fmt(ganaria)}</div></div>`
-            : html`<div style=${{color:cr,fontWeight:800,fontSize:16,whiteSpace:"nowrap",lineHeight:"21px",textDecoration:metida?"none":"line-through"}}>${montoTxt}</div>`}
+            ? html`<div style=${{textAlign:"right",whiteSpace:"nowrap",lineHeight:"17px",flexShrink:0}}><div style=${{fontSize:10,color:"var(--mu)",fontWeight:700}}>GANA</div><div style=${{color:"#fff",fontWeight:800,fontSize:16}}>${OCULTAR?fmtPct(Number(a.monto||0)*(dec-1)):"+"+fmt(ganaria)}</div><div style=${{fontSize:11,color:"var(--mu3)",marginTop:1}}>${fmtMomio(a.cuota)}</div></div>`
+            : html`<div style=${{textAlign:"right",whiteSpace:"nowrap",flexShrink:0}}><div style=${{color:cr,fontWeight:800,fontSize:16,lineHeight:"21px",textDecoration:metida?"none":"line-through"}}>${montoTxt}</div><div style=${{fontSize:11,color:"var(--mu3)",lineHeight:"14px"}}>${fmtMomio(a.cuota)}</div></div>`}
         </div>
         <div style=${{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:10,marginTop:5,fontSize:12,color:"var(--mu)"}}>
           <span style=${{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",minWidth:0}}>${!metida && html`<b style=${{fontSize:10,color:"var(--mu)",background:"var(--br2)",borderRadius:6,padding:"1px 6px",marginRight:6}}>NO LA METÍ</b>`}${a.resultado==="Nula" && html`<b style=${{fontSize:10,color:cr,marginRight:6}}>NULA</b>`}${a.auto && !pend && html`<b title="Calificado automáticamente" style=${{fontSize:9,color:"var(--mu)",border:"1px solid var(--br2)",borderRadius:5,padding:"0 4px",marginRight:6}}>AUTO</b>`}${sinFecha?"":f.d+" "+MESES_CORTO[f.m]+(subLinea?" · ":"")}${marcar(subLinea,q)}</span>
-          <span style=${{display:"flex",alignItems:"center",gap:8,flexShrink:0}}>${a.fotoMini && html`<img src=${a.fotoMini} alt="Boleto" style=${{width:20,height:26,objectFit:"cover",borderRadius:4,border:"1px solid var(--br2)"}}/>`}<b style=${{whiteSpace:"nowrap",fontSize:13,color:"var(--mu2)"}}>${fmtMomio(a.cuota)}</b></span>
         </div>
         ${enVivo && html`<${MarcadorVivo} ev=${ev} v=${vivo}/>`}
         ${enVivo && pista && html`<div style=${{fontSize:pista.listo?13:12,fontWeight:pista.listo||/^Perdiste/.test(pista.txt)?800:400,color:pista.listo?"#2fe0a0":/^Perdiste/.test(pista.txt)?"#ff5d7a":"var(--mu)",textAlign:"center",marginTop:7}}>${pista.txt}</div>`}
