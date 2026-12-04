@@ -29,6 +29,11 @@
     html,body{overflow-x:hidden;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
     /* Al presionar, botones y tarjetas se hunden tantito */
     *{-webkit-tap-highlight-color:transparent}
+    /* Filas compactas: las seguidas se juntan en un solo bloque con esquinas redondas arriba y abajo */
+    .fila-c{border-radius:0!important;margin-bottom:0!important;border-top-width:0!important}
+    .fila-c:not(.fila-c + .fila-c){border-top-width:1px!important;border-radius:16px 16px 0 0!important}
+    .fila-c:not(:has(+ .fila-c)){border-radius:0 0 16px 16px!important;margin-bottom:10px!important}
+    .fila-c:not(.fila-c + .fila-c):not(:has(+ .fila-c)){border-radius:16px!important}
     /* Mantener presionado no selecciona texto ni abre el menú de copiar (excepto en campos para escribir) */
     body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -713,8 +718,20 @@ function ARbase({a,q,onShare,onEdit,onDelete,onToggle,onPata,puedeMeter,metida=t
     if(src===undefined) return ""; const [l,r]=lados(ev,src);
     return l.s!==undefined && l.s!==null && l.s!=="" ? "Final "+l.s+"-"+r.s : ""; })();
   const subLinea = enVivo ? (ev.liga||subtitulo) : (subtitulo + (finTxt && !terminado ? " · "+finTxt : ""));
-  return html`<div style=${{...S.apCard,transition:"opacity .2s"}}>
-    <div className="presionable" style=${{display:"flex",cursor:"pointer",opacity:metida?1:.45}} onClick=${()=>setOpen(o=>!o)}>
+  // Lista compacta: las ya calificadas van en una fila (punto, título, momio, monto); las pendientes / en juego siguen como tarjeta completa
+  const compacto = !pend && !q;
+  const fila = compacto ? html`<div className="presionable" style=${{display:"flex",alignItems:"center",gap:10,padding:"0 14px",minHeight:46,cursor:"pointer",opacity:metida?1:.45}} onClick=${()=>setOpen(o=>!o)}>
+      <span style=${{width:7,height:7,borderRadius:"50%",background:cr,opacity:a.resultado==="Ganada"?.6:1,flexShrink:0}}></span>
+      <div style=${{flex:1,minWidth:0,padding:sinFecha?0:"6px 0"}}>
+        <div style=${{fontSize:14,fontWeight:600,color:"#fff",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>${!metida && html`<b style=${{fontSize:9,color:"var(--mu)",background:"var(--br2)",borderRadius:5,padding:"1px 5px",marginRight:6}}>NO METÍ</b>`}${a.resultado==="Nula" && html`<b style=${{fontSize:9,color:cr,marginRight:6}}>NULA</b>`}${titulo}</div>
+        ${!sinFecha && html`<div style=${{fontSize:11,color:"var(--mu)",marginTop:1}}>${f.d+" "+MESES_CORTO[f.m]}</div>`}
+      </div>
+      <span style=${{fontSize:12,color:"var(--mu3)",flexShrink:0}}>${fmtMomio(a.cuota)}</span>
+      <b style=${{fontSize:14,fontWeight:800,color:cr,minWidth:62,textAlign:"right",whiteSpace:"nowrap",flexShrink:0,textDecoration:metida?"none":"line-through"}}>${montoTxt}</b>
+    </div>
+    ${show && subLinea && html`<div style=${{padding:"0 14px 10px 31px",fontSize:12,color:"var(--mu)"}}>${sinFecha?"":f.d+" "+MESES_CORTO[f.m]+" · "}${subLinea}</div>`}` : null;
+  return html`<div className=${compacto?"fila-c":""} style=${{...S.apCard,transition:"opacity .2s"}}>
+    ${compacto ? fila : html`<div className="presionable" style=${{display:"flex",cursor:"pointer",opacity:metida?1:.45}} onClick=${()=>setOpen(o=>!o)}>
       <div style=${{width:3,background:cr,flexShrink:0,opacity:a.resultado==="Ganada"?.55:1}}></div>
       <div style=${{flex:1,minWidth:0,padding:"11px 13px 11px 13px"}}>
         <div style=${{display:"flex",justifyContent:"space-between",gap:10,alignItems:"flex-start"}}>
@@ -777,7 +794,7 @@ function ARbase({a,q,onShare,onEdit,onDelete,onToggle,onPata,puedeMeter,metida=t
           ${[["Ganada","✓ Ganada"],["Perdida","✕ Perdida"]].map(([r,t])=>html`<button key=${r} onClick=${e=>{e.stopPropagation();onToggle&&onToggle(r);}} style=${{flex:1,minHeight:40,borderRadius:10,border:"1px solid "+(pista&&((pista.ok>0&&r==="Ganada")||(pista.ok<0&&r==="Perdida"))?"color-mix(in srgb,var(--ac) 60%,transparent)":"var(--br)"),background:"transparent",color:"#dfe5ff",fontWeight:700,fontSize:13,fontFamily:"inherit",cursor:"pointer"}}>${t}</button>`)}
         </div>`}
       </div>
-    </div>
+    </div>`}
     <${Desplegable} abierto=${!!show} contenido=${()=>html`<div style=${S.apDetail}>
       ${(()=>{ const m=monto||0, r=a.resultado;
         const cobro = r==="Ganada"||r==="Pendiente" ? m*dec : r==="Nula" ? m : 0;
